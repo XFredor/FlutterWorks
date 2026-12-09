@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "homework8-web",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8088", "--web-hostname", "localhost"],
+      "cwd": "Homework8",
+      "port": 8088
+    }
+  ]
+}

@@ -5,3 +5,9 @@ pubspec.lock
 .idea/
 .vscode/
 *.iml
+
+# Архивы для сдачи (GitHub не принимает файлы > 100 МБ)
+*.zip
+*.zip.tmp
+*.rar
+*.7z
