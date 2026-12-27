@@ -1,13 +1,13 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:homework10/data/local/note_database.dart';
 import 'package:homework10/data/models/note_model.dart';
 import 'package:homework10/router/app_router.gr.dart';
 import 'package:homework10/core/ui/app_colors.dart';
 import 'package:homework10/ui/main/widgets/add_button.dart';
 import 'package:homework10/ui/main/widgets/empty_state.dart';
 import 'package:homework10/ui/main/widgets/main_header.dart';
-import 'package:homework10/ui/main/widgets/delete_todo_dialog.dart';
 import 'package:homework10/ui/main/widgets/todo_card.dart';
 
 @RoutePage()
@@ -20,6 +20,7 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   final List<NoteModel> notes = [];
+  final NoteDatabase _database = NoteDatabase();
 
   static const List<Color> _stripeColors = [
     AppColors.accent,
@@ -27,20 +28,34 @@ class _MainPageState extends State<MainPage> {
     AppColors.mint,
   ];
 
-  Future<void> _createNote() async {
-    final note = await context.router.push<NoteModel>(const CreateTodoRoute());
-    if (note == null) return;
+  @override
+  void initState() {
+    super.initState();
+    _loadNotes();
+  }
+
+  Future<void> _loadNotes() async {
+    final notesDb = await _database.getNotes();
+    if (!mounted) return;
     setState(() {
-      notes.add(note);
+      notes.clear();
+      notes.addAll(notesDb);
     });
   }
 
-  Future<void> _deleteNote(NoteModel note) async {
-    final confirmed = await showDeleteTodoDialog(context, note.title);
-    if (!confirmed) return;
-    setState(() {
-      notes.remove(note);
-    });
+  Future<void> _createNote() async {
+    final result = await context.router.push(CreateTodoRoute());
+    if (result != null) await _loadNotes();
+  }
+
+  Future<void> _openNote(NoteModel note) async {
+    final isDeleted = await context.router.push(NoteDetailRoute(note: note));
+    if (isDeleted == true) await _loadNotes();
+  }
+
+  Future<void> _editNote(NoteModel note) async {
+    final isUpdated = await context.router.push(CreateTodoRoute(note: note));
+    if (isUpdated == true) await _loadNotes();
   }
 
   @override
@@ -67,7 +82,8 @@ class _MainPageState extends State<MainPage> {
                           note: item,
                           stripeColor:
                               _stripeColors[index % _stripeColors.length],
-                          onLongPress: () => _deleteNote(item),
+                          onTap: () => _openNote(item),
+                          onLongPress: () => _editNote(item),
                         );
                       },
                     ),

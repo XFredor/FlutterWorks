@@ -10,5 +10,6 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: MainRoute.page, initial: true, guards: [OnBoardGuard()]),
     AutoRoute(page: OnBoardRoute.page),
     AutoRoute(page: CreateTodoRoute.page),
+    AutoRoute(page: NoteDetailRoute.page),
   ];
 }

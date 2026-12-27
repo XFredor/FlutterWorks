@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:homework10/data/local/note_database.dart';
 import 'package:homework10/data/models/note_model.dart';
 import 'package:homework10/ui/widgets/base_button.dart';
 import 'package:homework10/ui/create_todo/widgets/create_todo_header.dart';
@@ -8,7 +9,9 @@ import 'package:homework10/ui/create_todo/widgets/todo_text_field.dart';
 
 @RoutePage()
 class CreateTodoPage extends StatefulWidget {
-  const CreateTodoPage({super.key});
+  final NoteModel? note;
+
+  const CreateTodoPage({super.key, this.note});
 
   @override
   State<CreateTodoPage> createState() => _CreateTodoPageState();
@@ -19,19 +22,40 @@ class _CreateTodoPageState extends State<CreateTodoPage> {
   final TextEditingController descriptionController = TextEditingController();
   final ValueNotifier<bool> isValid = ValueNotifier(false);
 
+  final NoteDatabase _database = NoteDatabase();
+
+  bool get _isEditing => widget.note != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final note = widget.note;
+    if (note != null) {
+      titleController.text = note.title;
+      descriptionController.text = note.description;
+      _validate();
+    }
+  }
+
   void _validate() {
     isValid.value =
         titleController.text.trim().isNotEmpty &&
         descriptionController.text.trim().isNotEmpty;
   }
 
-  void _submit() {
-    context.router.pop(
-      NoteModel(
-        title: titleController.text.trim(),
-        description: descriptionController.text.trim(),
-      ),
+  Future<void> _submit() async {
+    final note = NoteModel(
+      id: widget.note?.id,
+      title: titleController.text.trim(),
+      description: descriptionController.text.trim(),
     );
+    if (_isEditing) {
+      await _database.updateNote(note);
+    } else {
+      await _database.addNote(note);
+    }
+    if (!mounted) return;
+    context.router.pop(true);
   }
 
   @override
@@ -48,7 +72,9 @@ class _CreateTodoPageState extends State<CreateTodoPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const CreateTodoHeader(),
+            CreateTodoHeader(
+              title: _isEditing ? 'Изменить задачу' : 'Новая задача',
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
@@ -79,7 +105,7 @@ class _CreateTodoPageState extends State<CreateTodoPage> {
                 valueListenable: isValid,
                 builder: (context, value, _) {
                   return BaseButton(
-                    title: 'Добавить',
+                    title: _isEditing ? 'Обновить' : 'Добавить',
                     isEnabled: value,
                     onTap: _submit,
                   );

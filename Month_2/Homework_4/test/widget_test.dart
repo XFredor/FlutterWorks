@@ -2,8 +2,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homework10/app/application.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 40)),
+    );
+    await tester.pumpAndSettle();
+  }
+}
 
 void main() {
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfiNoIsolate;
+    await deleteDatabase('notes.db');
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('онбординг показывается только один раз', (tester) async {
@@ -12,72 +28,111 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(Application(key: UniqueKey()));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Все задачи в одном месте'), findsOneWidget);
 
     await tester.tap(find.text('Пропустить'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Начать'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Мои задачи'), findsOneWidget);
 
     await tester.pumpWidget(Application(key: UniqueKey()));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Мои задачи'), findsOneWidget);
     expect(find.text('Далее'), findsNothing);
   });
 
-  testWidgets('создание и удаление задачи', (tester) async {
+  testWidgets('задача сохраняется, изменяется и удаляется из базы', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(Application());
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Все задачи в одном месте'), findsOneWidget);
     await tester.tap(find.text('Далее'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Отмечайте выполненное'), findsOneWidget);
     await tester.tap(find.text('Далее'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Пропустить').hitTestable(), findsNothing);
     await tester.tap(find.text('Начать'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Мои задачи'), findsOneWidget);
     expect(find.text('Пока нет задач'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Новая задача'), findsOneWidget);
 
     await tester.tap(find.text('Добавить'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Новая задача'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'Купить продукты');
     await tester.enterText(find.byType(TextField).at(1), 'Молоко и хлеб');
     await tester.pump();
     await tester.tap(find.text('Добавить'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Купить продукты'), findsOneWidget);
     expect(find.text('Молоко и хлеб'), findsOneWidget);
     expect(find.text('1 задача'), findsOneWidget);
 
-    await tester.longPress(find.text('Купить продукты'));
-    await tester.pumpAndSettle();
-    expect(find.text('Удалить задачу?'), findsOneWidget);
-    await tester.tap(find.text('Отмена'));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(Application(key: UniqueKey()));
+    await settle(tester);
     expect(find.text('Купить продукты'), findsOneWidget);
+    expect(find.text('1 задача'), findsOneWidget);
 
     await tester.longPress(find.text('Купить продукты'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Удалить'));
-    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(find.text('Изменить задачу'), findsOneWidget);
+    expect(find.text('Купить продукты'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'Купить фрукты');
+    await tester.pump();
+    await tester.tap(find.text('Обновить'));
+    await settle(tester);
     expect(find.text('Купить продукты'), findsNothing);
-    expect(find.text('Пока нет задач'), findsOneWidget);
+    expect(find.text('Купить фрукты'), findsOneWidget);
+    expect(find.text('1 задача'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.add));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(0), 'Вторая');
+    await tester.enterText(find.byType(TextField).at(1), 'Новые сверху');
+    await tester.pump();
+    await tester.tap(find.text('Добавить'));
+    await settle(tester);
+    expect(
+      tester.getTopLeft(find.text('Вторая')).dy,
+      lessThan(tester.getTopLeft(find.text('Купить фрукты')).dy),
+    );
+
+    await tester.tap(find.text('Купить фрукты'));
+    await settle(tester);
+    expect(find.text('Задача'), findsOneWidget);
+    await tester.tap(find.text('Удалить'));
+    await settle(tester);
+    expect(find.text('Удалить задачу?'), findsOneWidget);
+    await tester.tap(find.text('Отмена'));
+    await settle(tester);
+    expect(find.text('Задача'), findsOneWidget);
+    await tester.tap(find.text('Удалить'));
+    await settle(tester);
+    await tester.tap(find.text('Удалить').last);
+    await settle(tester);
+    expect(find.text('Купить фрукты'), findsNothing);
+    expect(find.text('Вторая'), findsOneWidget);
+
+    await tester.pumpWidget(Application(key: UniqueKey()));
+    await settle(tester);
+    expect(find.text('Мои задачи'), findsOneWidget);
+    expect(find.text('Купить фрукты'), findsNothing);
+    expect(find.text('Вторая'), findsOneWidget);
   });
 }

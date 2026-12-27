@@ -7,12 +7,14 @@ import 'package:homework10/core/ui/app_text_styles.dart';
 class TodoCard extends StatefulWidget {
   final NoteModel note;
   final Color stripeColor;
+  final VoidCallback onTap;
   final VoidCallback onLongPress;
 
   const TodoCard({
     super.key,
     required this.note,
     required this.stripeColor,
+    required this.onTap,
     required this.onLongPress,
   });
 
@@ -53,6 +55,7 @@ class _TodoCardState extends State<TodoCard> {
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
           onHighlightChanged: (value) => setState(() => _isPressed = value),
+          onTap: widget.onTap,
           onLongPress: widget.onLongPress,
           child: Padding(
             padding: const EdgeInsets.all(16),

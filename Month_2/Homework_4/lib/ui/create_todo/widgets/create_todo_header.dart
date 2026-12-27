@@ -4,7 +4,9 @@ import 'package:homework10/core/ui/app_colors.dart';
 import 'package:homework10/core/ui/app_text_styles.dart';
 
 class CreateTodoHeader extends StatelessWidget {
-  const CreateTodoHeader({super.key});
+  final String title;
+
+  const CreateTodoHeader({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,7 @@ class CreateTodoHeader extends StatelessWidget {
               ),
             ),
           ),
-          Text('Новая задача', style: AppTextStyles.h2),
+          Text(title, style: AppTextStyles.h2),
         ],
       ),
     );
